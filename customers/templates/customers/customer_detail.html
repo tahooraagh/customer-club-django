@@ -1,0 +1,31 @@
+{% extends "customers/base.html" %}
+{% load jalali %}
+{% block content %}
+<h2>{{ customer.name }}</h2>
+<p>تلفن: {{ customer.phone }}</p>
+<p>تاریخ تولد: {{ customer.birth_date|to_jalali }}</p>
+<p>مجموع خرید: {{ customer.total_spent }} تومان</p>
+<p>امتیاز: {{ customer.points }} | سطح: <strong>{{ customer.level }}</strong></p>
+
+<a class="btn" href="{% url 'purchase_create' customer.pk %}">+ ثبت خرید</a>
+
+<h3>تاریخچه خرید</h3>
+<table>
+    <tr>
+        <th>تاریخ</th>
+        <th>مبلغ</th>
+        <th>توضیح</th>
+    </tr>
+    {% for p in purchases %}
+    <tr>
+        <td>{{ p.purchase_date|to_jalali }}</td>
+        <td>{{ p.amount }}</td>
+        <td>{{ p.description }}</td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="3">هنوز خریدی ثبت نشده.</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

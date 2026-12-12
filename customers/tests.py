@@ -1,0 +1,71 @@
+from datetime import date, timedelta
+from django.test import TestCase
+from .models import Customer, Purchase
+from django.urls import reverse
+
+class CustomerLogicTests(TestCase):
+    def setUp(self):
+        self.customer = Customer.objects.create(name="تست", phone="09120000000")
+
+    def add_purchase(self, amount, purchase_date=None):
+        Purchase.objects.create(
+            customer=self.customer,
+            amount=amount,
+            purchase_date=purchase_date or date.today(),
+        )
+
+    def test_no_purchase_means_zero(self):
+        self.assertEqual(self.customer.total_spent(), 0)
+        self.assertEqual(self.customer.points(), 0)
+        self.assertEqual(self.customer.level(), "برنزی")
+
+    def test_points_calculation(self):
+        self.add_purchase(100000)
+        self.assertEqual(self.customer.points(), 10)
+
+    def test_points_round_down(self):
+        self.add_purchase(19999)
+        self.assertEqual(self.customer.points(), 1)
+
+    def test_multiple_purchase_are_summed(self):
+        self.add_purchase(300000)
+        self.add_purchase(200000)
+        self.assertEqual(self.customer.total_spent(), 500000)
+
+    def test_level_bronze_just_below_50(self):
+        self.add_purchase(499999)
+        self.assertEqual(self.customer.level(), "برنزی")
+
+    def test_level_silver_at_exactly_50(self):
+        self.add_purchase(500000)
+        self.assertEqual(self.customer.level(), "نقره‌ای")
+
+    def test_level_silver_at_exactly_150(self):
+        self.add_purchase(1500000)
+        self.assertEqual(self.customer.level(), "نقره‌ای")  
+
+    def test_level_gold_above_150(self):
+        self.add_purchase(1510000)
+        self.assertEqual(self.customer.level(), "طلایی")    
+
+class ViewTests(TestCase):
+    def test_line_page_loads(self):
+        response = self.client.get(reverse("customer_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_duplicate_phone_rejected(self):
+        phone = "09120000000"
+        Customer.objects.create(name="الف", phone=phone)
+        response = self.client.post(reverse("customer_create"),{
+            "name":"ب",
+            "phone":phone,
+        })
+        self.assertEqual(Customer.objects.count(), 1)
+        self.assertEqual(response.status_code, 200)
+
+    def test_csv_export(self):
+        Customer.objects.create(name="الف", phone="09120000000")
+        response = self.client.get(reverse("export_csv"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+
