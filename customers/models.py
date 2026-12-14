@@ -15,11 +15,18 @@ class Customer(models.Model):
         result = self.purchases.aggregate(total=Sum("amount"))["total"]
         return result or 0
 
-    def points(self):
+    def earned_points(self):
         return self.total_spent() // 10000
 
+    def spent_points(self):
+        result = self.redemptions.aggregate(t=Sum("points_used"))["t"]
+        return result or 0
+
+    def points(self):
+        return self.earned_points() - self.spent_points()
+
     def level(self):
-        p = self.points()
+        p = self.earned_points()
         if p < 50:
             return "برنزی"
         elif p <= 150:
@@ -40,3 +47,21 @@ class Purchase(models.Model):
 
     def __str__(self):
         return f"{self.customer.name} - {self.amount}"
+
+POINTS_PER_REDEEM = 100 
+DISCOUNT_PER_REDEEM = 50000
+
+class Redemption(models.Model):
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="redemptions",
+        verbose_name="مشتری",
+    )
+
+    points_used = models.PositiveIntegerField("امتیاز مصرف شده")
+    discount_amount = models.PositiveIntegerField("مبلغ تخفیف(تومان)")
+    created_at = models.DateField("تاریخ", auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer.name} - {self.points_used}"

@@ -1,8 +1,11 @@
-from datetime import date, timedelta
-from django.test import TestCase
-from .models import Customer, Purchase
+from datetime import date
+
 from django.contrib.auth.models import User
+from django.test import TestCase
 from django.urls import reverse
+
+from .models import Customer, Purchase, Redemption
+
 
 class CustomerLogicTests(TestCase):
     def setUp(self):
@@ -28,7 +31,7 @@ class CustomerLogicTests(TestCase):
         self.add_purchase(19999)
         self.assertEqual(self.customer.points(), 1)
 
-    def test_multiple_purchase_are_summed(self):
+    def test_multiple_purchases_are_summed(self):
         self.add_purchase(300000)
         self.add_purchase(200000)
         self.assertEqual(self.customer.total_spent(), 500000)
@@ -43,28 +46,41 @@ class CustomerLogicTests(TestCase):
 
     def test_level_silver_at_exactly_150(self):
         self.add_purchase(1500000)
-        self.assertEqual(self.customer.level(), "نقره‌ای")  
+        self.assertEqual(self.customer.level(), "نقره‌ای")
 
     def test_level_gold_above_150(self):
         self.add_purchase(1510000)
-        self.assertEqual(self.customer.level(), "طلایی")    
+        self.assertEqual(self.customer.level(), "طلایی")
+
+    def test_redeem_reduces_points_but_not_level(self):
+        self.add_purchase(1000000)  # 100 امتیاز
+        Redemption.objects.create(
+            customer=self.customer, points_used=100, discount_amount=50000
+        )
+        self.assertEqual(self.customer.points(), 0)
+        self.assertEqual(self.customer.earned_points(), 100)
+        self.assertEqual(self.customer.level(), "نقره‌ای")
+
 
 class ViewTests(TestCase):
-
     def setUp(self):
-        User.objects.create_user(username='admin', password='pass12345')
-        self.client.login(username='admin', password='pass12345')
+        User.objects.create_user(username="admin", password="pass12345")
+        self.client.login(username="admin", password="pass12345")
 
-    def test_line_page_loads(self):
+    def test_list_page_loads(self):
         response = self.client.get(reverse("customer_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_dashboard_loads(self):
+        response = self.client.get(reverse("dashboard"))
         self.assertEqual(response.status_code, 200)
 
     def test_duplicate_phone_rejected(self):
         phone = "09120000000"
         Customer.objects.create(name="الف", phone=phone)
-        response = self.client.post(reverse("customer_create"),{
-            "name":"ب",
-            "phone":phone,
+        response = self.client.post(reverse("customer_create"), {
+            "name": "ب",
+            "phone": phone,
         })
         self.assertEqual(Customer.objects.count(), 1)
         self.assertEqual(response.status_code, 200)
@@ -75,7 +91,7 @@ class ViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/csv", response["Content-Type"])
 
-    def test_dashboard_loads(self):
-        response = self.client.get(reverse("dashboard"))
-        self.assertEqual(response.status_code, 200)
-
+    def test_redeem_not_enough_points(self):
+        c = Customer.objects.create(name="الف", phone="09123333333")
+        self.client.post(reverse("redeem_points", args=[c.pk]), {"count": 1})
+        self.assertEqual(c.redemptions.count(), 0)

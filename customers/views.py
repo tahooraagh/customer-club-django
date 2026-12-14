@@ -4,11 +4,12 @@ from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
-from .models import Customer, Purchase
+from .models import Customer, Purchase, Redemption, POINTS_PER_REDEEM, DISCOUNT_PER_REDEEM
 from .forms import CustomerForm, PurchaseForm 
 from django.contrib.auth.decorators import login_required
 from datetime import date, timedelta
 from django.db.models import Q, Sum, Max
+from django.contrib import messages
 
 @login_required
 def customer_list(request):
@@ -31,6 +32,9 @@ def customer_detail(request, pk):
     return render(request, "customers/customer_detail.html",{
         "customer":customer,
         "purchases":purchases,
+        "redemptions": customer.redemptions.order_by("-created_at"),
+        "points_per_redeem": POINTS_PER_REDEEM,
+        "discount_per_redeem": DISCOUNT_PER_REDEEM,
     })
 
 @login_required
@@ -167,3 +171,29 @@ def dashboard(request):
         "level_labels": list(levels.keys()),
         "level_values": list(levels.values()),
     })
+
+@login_required
+def redeem_points(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    if request.method == "POST":
+        try:
+            count = int(request.POST.get("count", 0))
+        except ValueError:
+            count = 0
+        needed = count * POINTS_PER_REDEEM
+        if count <= 0:
+            messages.error(request, "تعداد نامعتبره.")
+        elif needed > customer.points():
+            messages.error(request, "امتیاز کافی نیست.")
+        else :
+            Redemption.objects.create(
+                customer=customer,
+                points_used=needed,
+                discount_amount= count * DISCOUNT_PER_REDEEM,
+            )
+
+            messages.success(
+                request,
+                f"{count * DISCOUNT_PER_REDEEM} تومان تخفیف ثبت شد."
+            )
+        return redirect("customer_detail", pk=customer.pk)
