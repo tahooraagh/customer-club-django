@@ -8,3 +8,8 @@ def to_jalali(value):
     if not value:
         return ""
     return jdatetime.date.fromgregorian(date=value).strftime("%Y/%m/%d")
+
+JALALI_MONTHS = [
+    "فروردین", "اردیبهشت" , "خرداد" , "تیر" , "مرداد" , "شهریور",
+    "مهر" , "آبان", "آذر", "دی", "بهمن", "اسفند"
+]

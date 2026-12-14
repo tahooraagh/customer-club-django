@@ -1,0 +1,66 @@
+{% extends "customers/base.html" %}
+{% block content %}
+<h3 class="mb-4">داشبورد</h3>
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm"><div class="card-body">
+      <div class="text-muted">تعداد مشتری‌ها</div>
+      <div class="fs-2 fw-bold">{{ total_customers }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm"><div class="card-body">
+      <div class="text-muted">فروش این ماه (تومان)</div>
+      <div class="fs-2 fw-bold">{{ this_month_sales }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center shadow-sm"><div class="card-body">
+      <div class="text-muted">کل فروش (تومان)</div>
+      <div class="fs-2 fw-bold">{{ total_sales }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-8 mb-4">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5>فروش ۶ ماه اخیر</h5>
+      <canvas id="salesChart"></canvas>
+    </div></div>
+  </div>
+  <div class="col-md-4 mb-4">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5>سطح مشتری‌ها</h5>
+      <canvas id="levelChart"></canvas>
+    </div></div>
+  </div>
+</div>
+
+{{ labels|json_script:"labels-data" }}
+{{ values|json_script:"values-data" }}
+{{ level_labels|json_script:"level-labels-data" }}
+{{ level_values|json_script:"level-values-data" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const get = id => JSON.parse(document.getElementById(id).textContent);
+
+new Chart(document.getElementById("salesChart"), {
+  type: "bar",
+  data: {
+    labels: get("labels-data"),
+    datasets: [{ label: "فروش (تومان)", data: get("values-data"), backgroundColor: "#2563eb" }]
+  }
+});
+
+new Chart(document.getElementById("levelChart"), {
+  type: "doughnut",
+  data: {
+    labels: get("level-labels-data"),
+    datasets: [{ data: get("level-values-data"), backgroundColor: ["#cd7f32", "#9ca3af", "#facc15"] }]
+  }
+});
+</script>
+{% endblock %}

@@ -15,6 +15,7 @@
         <a class="navbar-brand" href="{% url 'customer_list' %}">🏪 باشگاه مشتریان</a>
         {% if user.is_authenticated %}
         <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">داشبورد</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'customer_list' %}">مشتری‌ها</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'top_customers' %}">برترین‌ها</a></li>
             <li class="nav-item"><a class="nav-link" href="{% url 'inactive_customers' %}">غیرفعال‌ها</a></li>

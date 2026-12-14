@@ -1,8 +1,10 @@
 import csv
+import jdatetime
+from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
-from .models import Customer
+from .models import Customer, Purchase
 from .forms import CustomerForm, PurchaseForm 
 from django.contrib.auth.decorators import login_required
 from datetime import date, timedelta
@@ -111,4 +113,57 @@ def inactive_customers(request):
     return render(request, "customers/inactive_customers.html", {
         "customers": customers,
         "days": days,
+    })
+
+JALALI_MONTHS = [
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+]
+
+
+@login_required
+def dashboard(request):
+    today = date.today()
+    j_today = jdatetime.date.fromgregorian(date=today)
+
+    total_customers = Customer.objects.count()
+    total_sales = Purchase.objects.aggregate(t=Sum("amount"))["t"] or 0
+
+    # فروش ۶ ماه اخیر (شمسی)
+    labels, values = [], []
+    year, month = j_today.year, j_today.month
+    months = []
+    for _ in range(6):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            month = 12
+            year -= 1
+    months.reverse()
+
+    for y, m in months:
+        start = jdatetime.date(y, m, 1).togregorian()
+        if m == 12:
+            end = jdatetime.date(y + 1, 1, 1).togregorian()
+        else:
+            end = jdatetime.date(y, m + 1, 1).togregorian()
+        total = Purchase.objects.filter(
+            purchase_date__gte=start, purchase_date__lt=end
+        ).aggregate(t=Sum("amount"))["t"] or 0
+        labels.append(JALALI_MONTHS[m - 1])
+        values.append(total)
+
+    # تعداد مشتری در هر سطح
+    levels = {"برنزی": 0, "نقره‌ای": 0, "طلایی": 0}
+    for c in Customer.objects.all():
+        levels[c.level()] += 1
+
+    return render(request, "customers/dashboard.html", {
+        "total_customers": total_customers,
+        "total_sales": total_sales,
+        "this_month_sales": values[-1] if values else 0,
+        "labels": labels,
+        "values": values,
+        "level_labels": list(levels.keys()),
+        "level_values": list(levels.values()),
     })
