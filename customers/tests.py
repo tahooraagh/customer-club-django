@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from django.test import TestCase
 from .models import Customer, Purchase
+from django.contrib.auth.models import User
 from django.urls import reverse
 
 class CustomerLogicTests(TestCase):
@@ -49,6 +50,11 @@ class CustomerLogicTests(TestCase):
         self.assertEqual(self.customer.level(), "طلایی")    
 
 class ViewTests(TestCase):
+
+    def setUp(self):
+        User.objects.create_user(username='admin', password='pass12345')
+        self.client.login(username='admin', password='pass12345')
+
     def test_line_page_loads(self):
         response = self.client.get(reverse("customer_list"))
         self.assertEqual(response.status_code, 200)
