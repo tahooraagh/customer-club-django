@@ -95,3 +95,11 @@ class ViewTests(TestCase):
         c = Customer.objects.create(name="الف", phone="09123333333")
         self.client.post(reverse("redeem_points", args=[c.pk]), {"count": 1})
         self.assertEqual(c.redemptions.count(), 0)
+
+    def test_birthdays_page_loads(self):
+        response = self.client.get(reverse("birthdays"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_birthdays_invalid_month_does_not_crash(self):
+        response = self.client.get(reverse("birthdays") + "?month=abc")
+        self.assertEqual(response.status_code, 200)

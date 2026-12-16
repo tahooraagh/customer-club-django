@@ -7,6 +7,7 @@ urlpatterns = [
     path("export/", views.export_customers_csv, name="export_csv"),
     path("reports/top/", views.top_customers, name="top_customers"),
     path("reports/inactive/", views.inactive_customers, name="inactive_customers"),
+    path("birthdays/", views.birthdays, name="birthdays"),
     path("<int:pk>", views.customer_detail, name="customer_detail"),
     path("<int:pk>/purchase/", views.purchase_create, name="purchase_create"),
     path("<int:pk>/edit/", views.customer_update, name="customer_update"),

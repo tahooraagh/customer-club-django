@@ -197,3 +197,30 @@ def redeem_points(request, pk):
                 f"{count * DISCOUNT_PER_REDEEM} تومان تخفیف ثبت شد."
             )
         return redirect("customer_detail", pk=customer.pk)
+
+@login_required
+def birthdays(request):
+    j_today = jdatetime.date.fromgregorian(date=date.today())
+
+    try:
+        month = int(request.GET.get("month", j_today.month))
+    except ValueError:
+        month = j_today.month
+    if not 1 <= month <= 12:
+        month = j_today.month
+
+    result = []
+    for c in Customer.objects.exclude(birth_date__isnull=True):
+        j_birth = jdatetime.date.fromgregorian(date=c.birth_date)
+        if j_birth.month == month:
+            result.append((j_birth.day, c))
+    result.sort(key=lambda x: x[0])
+
+    return render(request, "customers/birthdays.html", {
+        "items": result,
+        "month": month,
+        "month_name": JALALI_MONTHS[month - 1],
+        "months": list(enumerate(JALALI_MONTHS, start=1)),
+        "today_day": j_today.day,
+        "is_current_month": month == j_today.month,
+    })
