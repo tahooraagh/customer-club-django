@@ -1,0 +1,254 @@
+import csv
+import jdatetime
+from django.db.models import Count
+from django.http import HttpResponse
+from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Q
+from .models import Customer, Purchase, Redemption, POINTS_PER_REDEEM, DISCOUNT_PER_REDEEM
+from .forms import CustomerForm, PurchaseForm 
+from django.contrib.auth.decorators import login_required
+from datetime import date, timedelta
+from django.db.models import Q, Sum, Max
+from django.contrib import messages
+
+@login_required
+def customer_list(request):
+    query = request.GET.get("q","")
+    customer = Customer.objects.all()
+
+    if query:
+        customer= customer.filter(
+            Q(name__icomtains=query) | Q(phone__icontains=query)
+        )
+    return render(request, "customers/customer_list.html", {
+        "customer":customer,
+        "query": query,
+    })
+
+@login_required
+def customer_detail(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    purchases = customer.purchases.order_by("-purchase_date")
+    return render(request, "customers/customer_detail.html",{
+        "customer":customer,
+        "purchases":purchases,
+        "redemptions": customer.redemptions.order_by("-created_at"),
+        "points_per_redeem": POINTS_PER_REDEEM,
+        "discount_per_redeem": DISCOUNT_PER_REDEEM,
+    })
+
+@login_required
+def customer_create(request):
+    form = CustomerForm(request.POST or None)
+    if form.is_valid():
+        customer = form.save()
+        return redirect("customer_detail", pk=customer.pk)
+    return render(request, "customers/customer_form.html", {"form":form})
+
+@login_required
+def purchase_create(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    form = PurchaseForm(request.POST or None)
+    if form.is_valid():
+        purchase = form.save(commit=False)
+        purchase.customer = customer
+        purchase.save()
+        return redirect("customer_detail", pk=customer.pk)
+    return render(request, "customers/purchase_form.html", {
+        "form": form,
+        "customer": customer,
+    })
+
+@login_required
+def customer_update(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    form = CustomerForm(request.POST or None, instance=customer)
+    if form.is_valid():
+        form.save()
+        return redirect("customer_detail", pk=customer.pk)
+    return render(request, "customers/customer_form.html", {
+        "form": form, 
+        "title":"ویرایش مشتری",
+    })
+
+@login_required
+def customer_delete(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    if request.method == "POST":
+        customer.delete()
+        return redirect("customer_list")
+    return render (request, "customers/customer_confirm_delete.html",{
+        "customer": customer
+    })
+
+@login_required
+def export_customers_csv(request):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="customers.csv"'
+    response.write("/ufeff")
+
+    writer = csv.writer(response)
+    writer.writerow(["نام", "تلفن", "مجموع خرید", "امتیاز", "سطح"])
+    for c in Customer.objects.all():
+        writer.writerow([c.name, c.phone, c.total_spent(), c.points(), c.level()])
+    return response
+
+@login_required
+def top_customers(request):
+    customers = (
+        Customer.objects
+        .annotate(total=Sum("purchases__amount"))
+        .filter(total__isnull=False)
+        .order_by("-total")[:10]
+    )
+    return render(request, "customers/top_customers.html", {"customers": customers})
+
+
+@login_required
+def inactive_customers(request):
+    days = 60
+    limit_date = date.today() - timedelta(days=days)
+    customers = (
+        Customer.objects
+        .annotate(last_purchase=Max("purchases__purchase_date"))
+        .filter(last_purchase__lt=limit_date)
+        .order_by("last_purchase")
+    )
+    return render(request, "customers/inactive_customers.html", {
+        "customers": customers,
+        "days": days,
+    })
+
+JALALI_MONTHS = [
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+]
+
+
+@login_required
+def dashboard(request):
+    today = date.today()
+    j_today = jdatetime.date.fromgregorian(date=today)
+
+    total_customers = Customer.objects.count()
+    total_sales = Purchase.objects.aggregate(t=Sum("amount"))["t"] or 0
+
+    # فروش ۶ ماه اخیر (شمسی)
+    labels, values = [], []
+    year, month = j_today.year, j_today.month
+    months = []
+    for _ in range(6):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            month = 12
+            year -= 1
+    months.reverse()
+
+    for y, m in months:
+        start = jdatetime.date(y, m, 1).togregorian()
+        if m == 12:
+            end = jdatetime.date(y + 1, 1, 1).togregorian()
+        else:
+            end = jdatetime.date(y, m + 1, 1).togregorian()
+        total = Purchase.objects.filter(
+            purchase_date__gte=start, purchase_date__lt=end
+        ).aggregate(t=Sum("amount"))["t"] or 0
+        labels.append(JALALI_MONTHS[m - 1])
+        values.append(total)
+
+    # تعداد مشتری در هر سطح
+    levels = {"برنزی": 0, "نقره‌ای": 0, "طلایی": 0}
+    for c in Customer.objects.all():
+        levels[c.level()] += 1
+
+    return render(request, "customers/dashboard.html", {
+        "total_customers": total_customers,
+        "total_sales": total_sales,
+        "this_month_sales": values[-1] if values else 0,
+        "labels": labels,
+        "values": values,
+        "level_labels": list(levels.keys()),
+        "level_values": list(levels.values()),
+    })
+
+@login_required
+def redeem_points(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    if request.method == "POST":
+        try:
+            count = int(request.POST.get("count", 0))
+        except ValueError:
+            count = 0
+        needed = count * POINTS_PER_REDEEM
+        if count <= 0:
+            messages.error(request, "تعداد نامعتبره.")
+        elif needed > customer.points():
+            messages.error(request, "امتیاز کافی نیست.")
+        else :
+            Redemption.objects.create(
+                customer=customer,
+                points_used=needed,
+                discount_amount= count * DISCOUNT_PER_REDEEM,
+            )
+
+            messages.success(
+                request,
+                f"{count * DISCOUNT_PER_REDEEM} تومان تخفیف ثبت شد."
+            )
+        return redirect("customer_detail", pk=customer.pk)
+
+@login_required
+def birthdays(request):
+    j_today = jdatetime.date.fromgregorian(date=date.today())
+
+    try:
+        month = int(request.GET.get("month", j_today.month))
+    except ValueError:
+        month = j_today.month
+    if not 1 <= month <= 12:
+        month = j_today.month
+
+    result = []
+    for c in Customer.objects.exclude(birth_date__isnull=True):
+        j_birth = jdatetime.date.fromgregorian(date=c.birth_date)
+        if j_birth.month == month:
+            result.append((j_birth.day, c))
+    result.sort(key=lambda x: x[0])
+
+    return render(request, "customers/birthdays.html", {
+        "items": result,
+        "month": month,
+        "month_name": JALALI_MONTHS[month - 1],
+        "months": list(enumerate(JALALI_MONTHS, start=1)),
+        "today_day": j_today.day,
+        "is_current_month": month == j_today.month,
+    })
+
+@login_required
+def purchase_update(request, pk):
+    purchase = get_object_or_404(Purchase, pk=pk)
+    form = PurchaseForm(request.POST or None, instance=purchase)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "خرید ویرایش شد.")
+        return redirect("customer_detail", pk=purchase.customer.pk)
+    return render(request, "customers/purchase_form.html", {
+        "form": form,
+        "customer": purchase.customer,
+        "title": "ویرایش خرید",
+    })
+
+
+@login_required
+def purchase_delete(request, pk):
+    purchase = get_object_or_404(Purchase, pk=pk)
+    customer = purchase.customer
+    if request.method == "POST":
+        purchase.delete()
+        messages.success(request, "خرید حذف شد.")
+        return redirect("customer_detail", pk=customer.pk)
+    return render(request, "customers/purchase_confirm_delete.html", {
+        "purchase": purchase,
+        "customer": customer,
+    })

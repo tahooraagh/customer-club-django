@@ -53,7 +53,7 @@ class CustomerLogicTests(TestCase):
         self.assertEqual(self.customer.level(), "طلایی")
 
     def test_redeem_reduces_points_but_not_level(self):
-        self.add_purchase(1000000)  # 100 امتیاز
+        self.add_purchase(1000000)
         Redemption.objects.create(
             customer=self.customer, points_used=100, discount_amount=50000
         )
@@ -73,6 +73,14 @@ class ViewTests(TestCase):
 
     def test_dashboard_loads(self):
         response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_birthdays_page_loads(self):
+        response = self.client.get(reverse("birthdays"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_birthdays_invalid_month_does_not_crash(self):
+        response = self.client.get(reverse("birthdays") + "?month=abc")
         self.assertEqual(response.status_code, 200)
 
     def test_duplicate_phone_rejected(self):
@@ -96,10 +104,34 @@ class ViewTests(TestCase):
         self.client.post(reverse("redeem_points", args=[c.pk]), {"count": 1})
         self.assertEqual(c.redemptions.count(), 0)
 
-    def test_birthdays_page_loads(self):
-        response = self.client.get(reverse("birthdays"))
-        self.assertEqual(response.status_code, 200)
+    def test_purchase_edit(self):
+        c = Customer.objects.create(name="الف", phone="09124444444")
+        p = Purchase.objects.create(
+            customer=c, amount=100000, purchase_date=date.today()
+        )
+        self.client.post(reverse("purchase_update", args=[p.pk]), {
+            "amount": 250000,
+            "purchase_date": "1405/01/01",
+            "description": "",
+        })
+        p.refresh_from_db()
+        self.assertEqual(p.amount, 250000)
 
-    def test_birthdays_invalid_month_does_not_crash(self):
-        response = self.client.get(reverse("birthdays") + "?month=abc")
-        self.assertEqual(response.status_code, 200)
+    def test_purchase_delete(self):
+        c = Customer.objects.create(name="الف", phone="09124444444")
+        p = Purchase.objects.create(
+            customer=c, amount=100000, purchase_date=date.today()
+        )
+        self.client.post(reverse("purchase_delete", args=[p.pk]))
+        self.assertEqual(c.purchases.count(), 0)
+
+    def test_purchase_delete_blocked_if_points_spent(self):
+        c = Customer.objects.create(name="الف", phone="09125555555")
+        p = Purchase.objects.create(
+            customer=c, amount=1000000, purchase_date=date.today()
+        )
+        Redemption.objects.create(
+            customer=c, points_used=100, discount_amount=50000
+        )
+        self.client.post(reverse("purchase_delete", args=[p.pk]))
+        self.assertEqual(c.purchases.count(), 1)

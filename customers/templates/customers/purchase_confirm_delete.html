@@ -1,0 +1,10 @@
+{% extends "customers/base.html" %}
+{% block content %}
+<h2>حذف خرید</h2>
+<p>مطمئنی می‌خوای خرید {{ purchase.amount }} تومانی «{{ customer.name }}» رو حذف کنی؟</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">بله، حذف کن</button>
+    <a class="btn btn-secondary" href="{% url 'customer_detail' customer.pk %}">انصراف</a>
+</form>
+{% endblock %}

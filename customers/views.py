@@ -224,3 +224,38 @@ def birthdays(request):
         "today_day": j_today.day,
         "is_current_month": month == j_today.month,
     })
+
+@login_required
+def purchase_update(request, pk):
+    purchase = get_object_or_404(Purchase, pk=pk)
+    form = PurchaseForm(request.POST or None, instance=purchase)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "خرید ویرایش شد.")
+        return redirect("customer_detail", pk=purchase.customer.pk)
+    return render(request, "customers/purchase_form.html", {
+        "form": form,
+        "customer": purchase.customer,
+        "title": "ویرایش خرید",
+    })
+
+
+@login_required
+def purchase_delete(request, pk):
+    purchase = get_object_or_404(Purchase, pk=pk)
+    customer = purchase.customer
+    if request.method == "POST":
+        new_earned = (customer.total_spent() - purchase.amount) // 10000
+        if new_earned - customer.spent_points() < 0:
+            messages.error(
+                request,
+                "این خرید حذف نمی‌شه چون امتیازش قبلاً خرج تخفیف شده.",
+            )
+            return redirect("customer_detail", pk=customer.pk)
+        purchase.delete()
+        messages.success(request, "خرید حذف شد.")
+        return redirect("customer_detail", pk=customer.pk)
+    return render(request, "customers/purchase_confirm_delete.html", {
+        "purchase": purchase,
+        "customer": customer,
+    })
