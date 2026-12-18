@@ -135,3 +135,24 @@ class ViewTests(TestCase):
         )
         self.client.post(reverse("purchase_delete", args=[p.pk]))
         self.assertEqual(c.purchases.count(), 1)
+
+    def test_list_level_filter(self):
+        gold = Customer.objects.create(name="طایی", phone="09120000012")
+        Purchase.objects.create(customer=gold, amount=2000000, purchase_date=date.today())
+        Customer.objects.create(name="برنزی", phone="09123456789")
+        response = self.client.get(reverse("customer_list") + "?level=طلایی")
+        self.assertEqual(response.status_code, 200)
+        names = [c.name for c in response.content["page_pbj"]]
+        self.assertEqual(names, ["طلایی"])
+
+    def tast_list_pagination(self):
+        for i in range(12):
+            Customer.objects.create(name=f"مشتری{i}", phone=f"0913000{i:04d}")
+        response = self.client.get(reverse("customer_list"))
+        self.assertEqual(len(response.context["page_obj"]), 10)
+        response = self.client.get(reverse("customer_list") + "?page=2")
+        self.assertEqual(len(response.context["page_obj"]), 2)
+
+    def test_list_invalid_sort_does_not_crash(self):
+        response = self.client.get(reverse("customer_list") + "?sort=xyz&page=abc")
+        self.assertEqual(response.status_code, 200)

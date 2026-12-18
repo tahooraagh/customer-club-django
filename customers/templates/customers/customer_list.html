@@ -1,14 +1,34 @@
 {% extends "customers/base.html" %}
 {% block content %}
-<form method="get">
-    <input type="text" name="q" value="{{ query }}" placeholder="جستجوی نام یا شماره...">
-    <button type="submit">جستجو</button>
-    <a class="btn" href="{% url 'customer_create' %}">+ مشتری جدید</a>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="جستجوی نام یا شماره...">
+    </div>
+    <div class="col-auto">
+        <select name="level" class="form-select">
+            <option value="">همه‌ی سطح‌ها</option>
+            <option value="برنزی" {% if level == "برنزی" %}selected{% endif %}>برنزی</option>
+            <option value="نقره‌ای" {% if level == "نقره‌ای" %}selected{% endif %}>نقره‌ای</option>
+            <option value="طلایی" {% if level == "طلایی" %}selected{% endif %}>طلایی</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="sort" class="form-select">
+            <option value="name" {% if sort == "name" %}selected{% endif %}>مرتب‌سازی: نام</option>
+            <option value="points" {% if sort == "points" %}selected{% endif %}>مرتب‌سازی: امتیاز</option>
+            <option value="spent" {% if sort == "spent" %}selected{% endif %}>مرتب‌سازی: مجموع خرید</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">اعمال</button>
+        <a class="btn btn-success" href="{% url 'customer_create' %}">+ مشتری جدید</a>
+        <a class="btn btn-secondary" href="{% url 'export_csv' %}">خروجی CSV</a>
+    </div>
 </form>
 
-<table>
+<table class="table table-striped table-hover bg-white">
     <tr><th>نام</th><th>تلفن</th><th>مجموع خرید</th><th>امتیاز</th><th>سطح</th></tr>
-    {% for c in customers %}
+    {% for c in page_obj %}
     <tr>
         <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
         <td>{{ c.phone }}</td>
@@ -20,4 +40,18 @@
     <tr><td colspan="5">مشتری‌ای پیدا نشد.</td></tr>
     {% endfor %}
 </table>
+
+{% if page_obj.has_other_pages %}
+<nav>
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?{% if params %}{{ params }}&{% endif %}page={{ page_obj.previous_page_number }}">قبلی</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?{% if params %}{{ params }}&{% endif %}page={{ page_obj.next_page_number }}">بعدی</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
 {% endblock %}

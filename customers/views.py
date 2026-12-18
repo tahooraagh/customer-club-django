@@ -10,20 +10,49 @@ from django.contrib.auth.decorators import login_required
 from datetime import date, timedelta
 from django.db.models import Q, Sum, Max
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 @login_required
 def customer_list(request):
     query = request.GET.get("q","")
-    customer = Customer.objects.all()
+    level = request.GET.get("level", "")
+    sort = request.GET.get ("sort","name")
 
+    customers = Customer.objects.all()
     if query:
-        customer= customer.filter(
+        customers = customer.filter(
             Q(name__icomtains=query) | Q(phone__icontains=query)
         )
+
+    customers = list(customers)
+
+    if level in ("برنزی", "نقره‌ای" , "طلایی"):
+        customers = [c for c in customers if c.level() == level]
+
+    sort_keys = {
+        "name": lambda c : c.name, 
+        "points": lambda c: -c.points(),
+        "spent" : lambda c: -c.total_spent(),
+    }
+    if sort not in sort_keys:
+        sort = "name"
+    customers.sort(key=sort_keys[sort])
+
+    paginator = Paginator(customers, 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    params = request.GET.copy()
+    params.pop("page", None)
+
     return render(request, "customers/customer_list.html", {
-        "customer":customer,
+        "page_obj": page_obj, 
         "query": query,
+        "level": level, 
+        "sort":sort,
+        "params": params.urlencode(),
     })
+
+
 
 @login_required
 def customer_detail(request, pk):
