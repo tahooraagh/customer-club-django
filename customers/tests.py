@@ -137,12 +137,12 @@ class ViewTests(TestCase):
         self.assertEqual(c.purchases.count(), 1)
 
     def test_list_level_filter(self):
-        gold = Customer.objects.create(name="طایی", phone="09120000012")
+        gold = Customer.objects.create(name="طلایی", phone="09120000012")
         Purchase.objects.create(customer=gold, amount=2000000, purchase_date=date.today())
         Customer.objects.create(name="برنزی", phone="09123456789")
         response = self.client.get(reverse("customer_list") + "?level=طلایی")
         self.assertEqual(response.status_code, 200)
-        names = [c.name for c in response.content["page_pbj"]]
+        names = [c.name for c in response.context["page_obj"]]
         self.assertEqual(names, ["طلایی"])
 
     def tast_list_pagination(self):
