@@ -1,4 +1,5 @@
 {% extends "customers/base.html" %}
+{% load jalali %}
 {% block content %}
 <form method="get" class="row g-2 mb-3">
     <div class="col-auto">
@@ -34,7 +35,7 @@
         <td>{{ c.phone }}</td>
         <td>{{ c.total_spent }}</td>
         <td>{{ c.points }}</td>
-        <td>{{ c.level }}</td>
+        <td><span class="level-badge {{ c.level|level_class }}">{{ c.level }}</span></td>
     </tr>
     {% empty %}
     <tr><td colspan="5">مشتری‌ای پیدا نشد.</td></tr>

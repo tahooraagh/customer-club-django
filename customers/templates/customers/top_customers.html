@@ -1,0 +1,19 @@
+{% extends "customers/base.html" %}
+{% load jalali %}
+{% block content %}
+<h3 class="mb-3">۱۰ مشتری برتر</h3>
+<table class="table table-striped table-hover bg-white">
+    <tr><th>#</th><th>نام</th><th>مجموع خرید</th><th>امتیاز</th><th>سطح</th></tr>
+    {% for c in customers %}
+    <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
+        <td>{{ c.total }}</td>
+        <td>{{ c.points }}</td>
+        <td><span class="level-badge {{ c.level|level_class }}">{{ c.level }}</span></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">هنوز خریدی ثبت نشده.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

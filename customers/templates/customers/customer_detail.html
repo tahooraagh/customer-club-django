@@ -5,7 +5,7 @@
 <p>تلفن: {{ customer.phone }}</p>
 <p>تاریخ تولد: {{ customer.birth_date|to_jalali }}</p>
 <p>مجموع خرید: {{ customer.total_spent }} تومان</p>
-<p>موجودی امتیاز: {{ customer.points }} | سطح: <strong>{{ customer.level }}</strong></p>
+<p>موجودی امتیاز: {{ customer.points }} | سطح: <span class="level-badge {{ customer.level|level_class }}">{{ customer.level }}</span></p>
 
 <a class="btn btn-primary" href="{% url 'purchase_create' customer.pk %}">+ ثبت خرید</a>
 <a class="btn btn-secondary" href="{% url 'customer_update' customer.pk %}">ویرایش</a>

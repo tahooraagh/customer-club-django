@@ -1,0 +1,78 @@
+{% extends "customers/base.html" %}
+{% load jalali %}
+{% block content %}
+<h2>{{ customer.name }}</h2>
+<p>تلفن: {{ customer.phone }}</p>
+<p>تاریخ تولد: {{ customer.birth_date|to_jalali }}</p>
+<p>مجموع خرید: {{ customer.total_spent }} تومان</p>
+<p>موجودی امتیاز: {{ customer.points }} | سطح: <strong>{{ customer.level }}</strong></p>
+
+<a class="btn btn-primary" href="{% url 'purchase_create' customer.pk %}">+ ثبت خرید</a>
+<a class="btn btn-secondary" href="{% url 'customer_update' customer.pk %}">ویرایش</a>
+<a class="btn btn-danger" href="{% url 'customer_delete' customer.pk %}">حذف</a>
+
+<div class="card my-3">
+  <div class="card-body">
+    <h5>استفاده از امتیاز</h5>
+    <p class="text-muted mb-2">هر {{ points_per_redeem }} امتیاز = {{ discount_per_redeem }} تومان تخفیف</p>
+    <form method="post" action="{% url 'redeem_points' customer.pk %}" class="d-flex gap-2">
+      {% csrf_token %}
+      <input type="number" name="count" min="1" value="1" class="form-control w-auto">
+      <button class="btn btn-success">ثبت تخفیف</button>
+    </form>
+  </div>
+</div>
+
+<div class="card my-3">
+  <div class="card-body">
+    <h5>یادداشت‌ها</h5>
+    <form method="post" action="{% url 'note_create' customer.pk %}" class="mb-3">
+      {% csrf_token %}
+      <textarea name="text" rows="2" class="form-control mb-2" placeholder="مثلاً: به محصول X علاقه داره"></textarea>
+      <button class="btn btn-primary btn-sm">افزودن یادداشت</button>
+    </form>
+    {% for n in notes %}
+    <div class="border-bottom py-2 d-flex justify-content-between">
+      <div>
+        <div>{{ n.text }}</div>
+        <small class="text-muted">{{ n.created_at|to_jalali }}</small>
+      </div>
+      <form method="post" action="{% url 'note_delete' n.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger">حذف</button>
+      </form>
+    </div>
+    {% empty %}
+    <p class="text-muted mb-0">هنوز یادداشتی ثبت نشده.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<h3>تاریخچه خرید</h3>
+<table class="table table-striped table-hover bg-white">
+    <tr><th>تاریخ</th><th>مبلغ</th><th>توضیح</th><th>عملیات</th></tr>
+    {% for p in purchases %}
+    <tr>
+        <td>{{ p.purchase_date|to_jalali }}</td>
+        <td>{{ p.amount }}</td>
+        <td>{{ p.description }}</td>
+        <td>
+            <a class="btn btn-sm btn-secondary" href="{% url 'purchase_update' p.pk %}">ویرایش</a>
+            <a class="btn btn-sm btn-danger" href="{% url 'purchase_delete' p.pk %}">حذف</a>
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">هنوز خریدی ثبت نشده.</td></tr>
+    {% endfor %}
+</table>
+
+<h3>تاریخچه تخفیف‌ها</h3>
+<table class="table table-striped bg-white">
+    <tr><th>تاریخ</th><th>امتیاز مصرفی</th><th>تخفیف (تومان)</th></tr>
+    {% for r in redemptions %}
+    <tr><td>{{ r.created_at|to_jalali }}</td><td>{{ r.points_used }}</td><td>{{ r.discount_amount }}</td></tr>
+    {% empty %}
+    <tr><td colspan="3">هنوز تخفیفی استفاده نشده.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

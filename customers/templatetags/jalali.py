@@ -13,3 +13,12 @@ JALALI_MONTHS = [
     "فروردین", "اردیبهشت" , "خرداد" , "تیر" , "مرداد" , "شهریور",
     "مهر" , "آبان", "آذر", "دی", "بهمن", "اسفند"
 ]
+
+@register.filter
+def level_class(value):
+    return {
+        "برنزی": "level-bronze",
+        "نقره‌ای": "level-silver",
+        "طلایی": "level-gold",
+
+    }.get(value, "")

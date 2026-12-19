@@ -1,0 +1,84 @@
+/* ===== رنگ‌ها: برای عوض کردن تم فقط همین بخش رو تغییر بده ===== */
+:root {
+    --primary: #2563eb;
+    --primary-dark: #1e3a8a;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+}
+
+body {
+    font-family: Tahoma, "Vazirmatn", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* ===== منوی بالا ===== */
+.navbar {
+    background: var(--primary-dark) !important;
+}
+.navbar .nav-link {
+    color: #dbeafe !important;
+}
+.navbar .nav-link:hover {
+    color: #ffffff !important;
+}
+
+/* ===== دکمه‌ها ===== */
+.btn-primary {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+.btn-primary:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+/* ===== کارت‌ها و جدول‌ها ===== */
+.card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+}
+.table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+.table th {
+    background: #eff6ff;
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+/* ===== تگ رنگی سطح مشتری ===== */
+.level-badge {
+    display: inline-block;
+    padding: 2px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.level-bronze {
+    background: #fde8d4;
+    color: #92400e;
+}
+.level-silver {
+    background: #e5e7eb;
+    color: #374151;
+}
+.level-gold {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* ===== کارت‌های آماری داشبورد ===== */
+.stat-number {
+    color: var(--primary);
+}
+
+/* ===== فاصله‌ی پایین صفحه ===== */
+.container {
+    padding-bottom: 40px;
+}
