@@ -156,3 +156,16 @@ class ViewTests(TestCase):
     def test_list_invalid_sort_does_not_crash(self):
         response = self.client.get(reverse("customer_list") + "?sort=xyz&page=abc")
         self.assertEqual(response.status_code, 200)
+
+    def test_note_create_and_delete(self):
+        c = Customer.objects.create(name="الف", phone="09123456789")
+        self.client.post(reverse("note_create", args=[c.pk]), {"text": "X علاقه مند به"})
+        self.assertEqual(c.notes.count(), 1)
+        note = c.notes.first()
+        self.client.post(reverse("note_delete", args=[note.pk]))
+        self.assertEqual(c.notes.count(), 0)
+
+    def test_note_empty_rejected(self):
+        c = Customer.objects.create(name="", phone="09123456787")
+        self.client.post(reverse("note_create", args=[c.pk]), {"text": "    "})
+        self.assertEqual(c.notes.count(), 0)

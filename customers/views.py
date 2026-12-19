@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q
-from .models import Customer, Purchase, Redemption, POINTS_PER_REDEEM, DISCOUNT_PER_REDEEM
+from .models import Customer, Purchase, Redemption, Note,  POINTS_PER_REDEEM, DISCOUNT_PER_REDEEM
 from .forms import CustomerForm, PurchaseForm 
 from django.contrib.auth.decorators import login_required
 from datetime import date, timedelta
@@ -64,6 +64,7 @@ def customer_detail(request, pk):
         "redemptions": customer.redemptions.order_by("-created_at"),
         "points_per_redeem": POINTS_PER_REDEEM,
         "discount_per_redeem": DISCOUNT_PER_REDEEM,
+        "notes": customer.notes.order_by("-created_at"),
     })
 
 @login_required
@@ -288,3 +289,24 @@ def purchase_delete(request, pk):
         "purchase": purchase,
         "customer": customer,
     })
+
+@login_required
+def note_create(request, pk):
+    customer = get_object_or_404(Customer, pk=pk)
+    if request.method == "POST":
+        text = request.POST.get("text", "").strip()
+        if text:
+            Note.objects.create(customer=customer, text=text)
+            messages.success(request, "یادداشت ثبت شد.")
+        else:
+            messages.error(request, "متن یادداشت خالیه.")
+    return redirect("customer_detail", pk=customer.pk)
+
+@login_required
+def note_delete(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+    customer_pk = note.customer.pk
+    if request.method == "POST":
+        note.delete()
+        messages.success(request, "یادداشت حذف شد.")
+    return redirect("customer_detail", pk=customer_pk)

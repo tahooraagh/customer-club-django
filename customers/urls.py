@@ -11,10 +11,12 @@ urlpatterns = [
     path("birthdays/", views.birthdays, name="birthdays"),
     path("purchase/<int:pk>/edit/", views.purchase_update, name="purchase_update"),
     path("purchase/<int:pk>/delete/", views.purchase_delete, name="purchase_delete"),
+    path("<int:pk>/note/", views.note_create, name="note_create"),
     path("<int:pk>", views.customer_detail, name="customer_detail"),
     path("<int:pk>/purchase/", views.purchase_create, name="purchase_create"),
     path("<int:pk>/edit/", views.customer_update, name="customer_update"),
     path("<int:pk>/delete/", views.customer_delete, name="customer_delete"),
     path("<int:pk>/redeem/", views.redeem_points, name="redeem_points"),
+    path("note/<int:pk>/delete/", views.note_delete, name="note_delete"),
     
 ]
