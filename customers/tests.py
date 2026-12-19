@@ -169,3 +169,39 @@ class ViewTests(TestCase):
         c = Customer.objects.create(name="", phone="09123456787")
         self.client.post(reverse("note_create", args=[c.pk]), {"text": "    "})
         self.assertEqual(c.notes.count(), 0)
+
+    def test_quick_lookup(self):
+        Customer.objects.create(name="الف", phone="09128000001")
+        r = self.client.get(reverse("api_lookup") + "?phone=09128000001")
+        self.assertTrue(r.json()["found"])
+        r = self.client.get(reverse("api_lookup") + "?phone=09120000999")
+        self.assertFalse(r.json()["found"])
+
+    def test_quick_purchase_existing_customer(self):
+        c = Customer.objects.create(name="الف", phone="09128000002")
+        r = self.client.post(reverse("api_quick_purchase"), {
+            "phone": "09128000002", "amount": "200000",
+        })
+        self.assertTrue(r.json()["ok"])
+        self.assertEqual(c.purchases.count(), 1)
+
+    def test_quick_purchase_creates_new_customer(self):
+        r = self.client.post(reverse("api_quick_purchase"), {
+            "phone": "09128000003", "name": "جدید", "amount": "100000",
+        })
+        self.assertTrue(r.json()["created"])
+        self.assertEqual(Customer.objects.filter(phone="09128000003").count(), 1)
+
+    def test_quick_purchase_new_customer_needs_name(self):
+        r = self.client.post(reverse("api_quick_purchase"), {
+            "phone": "09128000004", "amount": "100000",
+        })
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(Customer.objects.count(), 0)
+
+    def test_quick_purchase_rejects_bad_amount(self):
+        Customer.objects.create(name="الف", phone="09128000005")
+        r = self.client.post(reverse("api_quick_purchase"), {
+            "phone": "09128000005", "amount": "-5",
+        })
+        self.assertEqual(r.status_code, 400)

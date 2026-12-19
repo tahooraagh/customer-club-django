@@ -1,0 +1,48 @@
+{% extends "customers/base.html" %}
+{% load static %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h4 class="mb-3">ثبت خرید سریع</h4>
+
+        <div id="result" class="alert d-none"></div>
+
+        <form id="quick-form" autocomplete="off">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">شماره تماس</label>
+            <input type="text" id="phone" name="phone" class="form-control" inputmode="numeric" autofocus>
+            <div id="customer-info" class="form-text mt-2"></div>
+          </div>
+
+          <div class="mb-3 d-none" id="name-box">
+            <label class="form-label">نام مشتری جدید</label>
+            <input type="text" id="name" name="name" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">مبلغ (تومان)</label>
+            <input type="text" id="amount" name="amount" class="form-control" inputmode="numeric">
+            <div id="amount-preview" class="form-text"></div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">توضیح (اختیاری)</label>
+            <input type="text" id="description" name="description" class="form-control">
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">ثبت خرید</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'customers/quick.js' %}"></script>
+<script>
+  window.LOOKUP_URL = "{% url 'api_lookup' %}";
+  window.PURCHASE_URL = "{% url 'api_quick_purchase' %}";
+</script>
+{% endblock %}

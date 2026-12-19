@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from django.db.models import Q, Sum, Max
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import JsonResponse
 
 @login_required
 def customer_list(request):
@@ -310,3 +311,64 @@ def note_delete(request, pk):
         note.delete()
         messages.success(request, "یادداشت حذف شد.")
     return redirect("customer_detail", pk=customer_pk)
+
+@login_required
+def quick_purchase(request):
+    return render(request, "customers/quick_purchase.html")
+
+
+@login_required
+def api_lookup_customer(request):
+    phone = request.GET.get("phone", "").strip()
+    customer = Customer.objects.filter(phone=phone).first()
+    if not customer:
+        return JsonResponse({"found": False})
+    return JsonResponse({
+        "found": True,
+        "name": customer.name,
+        "points": customer.points(),
+        "level": customer.level(),
+        "total_spent": customer.total_spent(),
+    })
+
+
+@login_required
+def api_quick_purchase(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "فقط POST"}, status=405)
+
+    phone = request.POST.get("phone", "").strip()
+    name = request.POST.get("name", "").strip()
+    description = request.POST.get("description", "").strip()
+
+    try:
+        amount = int(request.POST.get("amount", "0"))
+    except ValueError:
+        amount = 0
+
+    if not phone:
+        return JsonResponse({"ok": False, "error": "شماره تماس لازمه."}, status=400)
+    if amount <= 0:
+        return JsonResponse({"ok": False, "error": "مبلغ باید بیشتر از صفر باشه."}, status=400)
+
+    customer = Customer.objects.filter(phone=phone).first()
+    created = False
+    if not customer:
+        if not name:
+            return JsonResponse({"ok": False, "error": "مشتری جدیده، نام رو وارد کن."}, status=400)
+        customer = Customer.objects.create(name=name, phone=phone)
+        created = True
+
+    Purchase.objects.create(
+        customer=customer,
+        amount=amount,
+        purchase_date=date.today(),
+        description=description,
+    )
+    return JsonResponse({
+        "ok": True,
+        "created": created,
+        "name": customer.name,
+        "points": customer.points(),
+        "level": customer.level(),
+    })
