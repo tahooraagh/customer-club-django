@@ -15,25 +15,25 @@ from django.http import JsonResponse
 
 @login_required
 def customer_list(request):
-    query = request.GET.get("q","")
+    query = request.GET.get("q", "")
     level = request.GET.get("level", "")
-    sort = request.GET.get ("sort","name")
+    sort = request.GET.get("sort", "name")
 
     customers = Customer.objects.all()
     if query:
-        customers = customer.filter(
-            Q(name__icomtains=query) | Q(phone__icontains=query)
+        customers = customers.filter(
+            Q(name__icontains=query) | Q(phone__icontains=query)
         )
 
     customers = list(customers)
 
-    if level in ("برنزی", "نقره‌ای" , "طلایی"):
+    if level in ("برنزی", "نقره‌ای", "طلایی"):
         customers = [c for c in customers if c.level() == level]
 
     sort_keys = {
-        "name": lambda c : c.name, 
+        "name": lambda c: c.name,
         "points": lambda c: -c.points(),
-        "spent" : lambda c: -c.total_spent(),
+        "spent": lambda c: -c.total_spent(),
     }
     if sort not in sort_keys:
         sort = "name"
@@ -46,13 +46,12 @@ def customer_list(request):
     params.pop("page", None)
 
     return render(request, "customers/customer_list.html", {
-        "page_obj": page_obj, 
+        "page_obj": page_obj,
         "query": query,
-        "level": level, 
-        "sort":sort,
+        "level": level,
+        "sort": sort,
         "params": params.urlencode(),
     })
-
 
 
 @login_required
