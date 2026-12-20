@@ -2,7 +2,7 @@
 {% load jalali %}
 {% block content %}
 <h3 class="mb-3">مشتری‌های غیرفعال (بیش از {{ days }} روز بدون خرید)</h3>
-<table class="table table-striped table-hover bg-white">
+<div class="table-responsive-wrap"><table class="table table-striped table-hover bg-white">
     <tr><th>نام</th><th>تلفن</th><th>آخرین خرید</th></tr>
     {% for c in customers %}
     <tr>
@@ -13,5 +13,5 @@
     {% empty %}
     <tr><td colspan="3">مشتری غیرفعالی وجود نداره.</td></tr>
     {% endfor %}
-</table>
+</table></div>
 {% endblock %}

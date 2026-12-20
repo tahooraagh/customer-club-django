@@ -49,7 +49,7 @@
 </div>
 
 <h3>تاریخچه خرید</h3>
-<table class="table table-striped table-hover bg-white">
+<div class="table-responsive-wrap"><table class="table table-striped table-hover bg-white">
     <tr><th>تاریخ</th><th>مبلغ</th><th>توضیح</th><th>عملیات</th></tr>
     {% for p in purchases %}
     <tr>
@@ -64,15 +64,15 @@
     {% empty %}
     <tr><td colspan="4">هنوز خریدی ثبت نشده.</td></tr>
     {% endfor %}
-</table>
+</table></div>
 
 <h3>تاریخچه تخفیف‌ها</h3>
-<table class="table table-striped bg-white">
+<div class="table-responsive-wrap"><table class="table table-striped bg-white">
     <tr><th>تاریخ</th><th>امتیاز مصرفی</th><th>تخفیف (تومان)</th></tr>
     {% for r in redemptions %}
     <tr><td>{{ r.created_at|to_jalali }}</td><td>{{ r.points_used }}</td><td class="money">{{ r.discount_amount }}</td></tr>
     {% empty %}
     <tr><td colspan="3">هنوز تخفیفی استفاده نشده.</td></tr>
     {% endfor %}
-</table>
+</table></div>
 {% endblock %}

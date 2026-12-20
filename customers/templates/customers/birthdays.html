@@ -10,7 +10,7 @@
     </select>
 </form>
 
-<table class="table table-striped table-hover bg-white">
+<div class="table-responsive-wrap"><table class="table table-striped table-hover bg-white">
     <tr><th>روز</th><th>نام</th><th>تلفن</th><th>سطح</th></tr>
     {% for day, c in items %}
     <tr {% if is_current_month and day == today_day %}class="table-warning"{% endif %}>
@@ -22,5 +22,5 @@
     {% empty %}
     <tr><td colspan="4">تولدی در این ماه ثبت نشده.</td></tr>
     {% endfor %}
-</table>
+</table></div>
 {% endblock %}
