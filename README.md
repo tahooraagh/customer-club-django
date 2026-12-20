@@ -1,4 +1,4 @@
-# باشگاه مشتریان 🏪
+# باشگاه مشتریان
 
 ![Tests](https://github.com/tahooraagh/customer-club-django/actions/workflows/tests.yml/badge.svg)
 

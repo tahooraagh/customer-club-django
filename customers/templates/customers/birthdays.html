@@ -14,7 +14,7 @@
     <tr><th>روز</th><th>نام</th><th>تلفن</th><th>سطح</th></tr>
     {% for day, c in items %}
     <tr {% if is_current_month and day == today_day %}class="table-warning"{% endif %}>
-        <td>{{ day }} {{ month_name }}{% if is_current_month and day == today_day %} 🎂 امروز!{% endif %}</td>
+        <td>{{ day }} {{ month_name }}{% if is_current_month and day == today_day %} (امروز){% endif %}</td>
         <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
         <td>{{ c.phone }}</td>
         <td>{{ c.level }}</td>

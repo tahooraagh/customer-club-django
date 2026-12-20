@@ -40,11 +40,11 @@ phoneInput.addEventListener("input", () => {
       const data = await res.json();
       if (data.found) {
         info.innerHTML =
-          "✅ <strong>" + data.name + "</strong> | امتیاز: " + data.points +
+          "<strong>" + data.name + "</strong> | امتیاز: " + data.points +
           " | سطح: " + data.level;
         nameBox.classList.add("d-none");
       } else {
-        info.textContent = "🆕 مشتری جدیده. نامش رو وارد کن.";
+        info.textContent = "مشتری جدیده. نامش رو وارد کن.";
         nameBox.classList.remove("d-none");
         nameInput.focus();
       }
