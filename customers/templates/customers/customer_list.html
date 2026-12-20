@@ -33,7 +33,7 @@
     <tr>
         <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
         <td>{{ c.phone }}</td>
-        <td>{{ c.total_spent }}</td>
+        <td class="money">{{ c.total_spent }}</td>
         <td>{{ c.points }}</td>
         <td><span class="level-badge {{ c.level|level_class }}">{{ c.level }}</span></td>
     </tr>

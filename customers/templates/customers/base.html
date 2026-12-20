@@ -33,10 +33,11 @@
 <div class="container">
     {% if messages %}
       {% for m in messages %}
-      <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
+      <div class="alert auto-hide alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>
       {% endfor %}
     {% endif %}
     {% block content %}{% endblock %}
 </div>
+<script src="{% static 'customers/common.js' %}"></script>
 </body>
 </html>

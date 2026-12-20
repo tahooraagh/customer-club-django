@@ -4,7 +4,7 @@
 <h2>{{ customer.name }}</h2>
 <p>تلفن: {{ customer.phone }}</p>
 <p>تاریخ تولد: {{ customer.birth_date|to_jalali }}</p>
-<p>مجموع خرید: {{ customer.total_spent }} تومان</p>
+<p>مجموع خرید: <span class="money">{{ customer.total_spent }}</span> تومان</p>
 <p>موجودی امتیاز: {{ customer.points }} | سطح: <span class="level-badge {{ customer.level|level_class }}">{{ customer.level }}</span></p>
 
 <a class="btn btn-primary" href="{% url 'purchase_create' customer.pk %}">+ ثبت خرید</a>
@@ -39,7 +39,7 @@
       </div>
       <form method="post" action="{% url 'note_delete' n.pk %}">
         {% csrf_token %}
-        <button class="btn btn-sm btn-outline-danger">حذف</button>
+        <button class="btn btn-sm btn-outline-danger" data-confirm="این یادداشت حذف بشه؟">حذف</button>
       </form>
     </div>
     {% empty %}
@@ -54,7 +54,7 @@
     {% for p in purchases %}
     <tr>
         <td>{{ p.purchase_date|to_jalali }}</td>
-        <td>{{ p.amount }}</td>
+        <td class="money">{{ p.amount }}</td>
         <td>{{ p.description }}</td>
         <td>
             <a class="btn btn-sm btn-secondary" href="{% url 'purchase_update' p.pk %}">ویرایش</a>
@@ -70,7 +70,7 @@
 <table class="table table-striped bg-white">
     <tr><th>تاریخ</th><th>امتیاز مصرفی</th><th>تخفیف (تومان)</th></tr>
     {% for r in redemptions %}
-    <tr><td>{{ r.created_at|to_jalali }}</td><td>{{ r.points_used }}</td><td>{{ r.discount_amount }}</td></tr>
+    <tr><td>{{ r.created_at|to_jalali }}</td><td>{{ r.points_used }}</td><td class="money">{{ r.discount_amount }}</td></tr>
     {% empty %}
     <tr><td colspan="3">هنوز تخفیفی استفاده نشده.</td></tr>
     {% endfor %}
