@@ -14,6 +14,7 @@ urlpatterns = [
     path("quick/", views.quick_purchase, name="quick_purchase"),
     path("api/lookup/", views.api_lookup_customer, name="api_lookup"),
     path("api/quick-purchase/", views.api_quick_purchase, name="api_quick_purchase"),
+    path("reports/no-purchase/", views.no_purchase_customers, name="no_purchase_customers"),
     path("<int:pk>/note/", views.note_create, name="note_create"),
     path("<int:pk>", views.customer_detail, name="customer_detail"),
     path("<int:pk>/purchase/", views.purchase_create, name="purchase_create"),

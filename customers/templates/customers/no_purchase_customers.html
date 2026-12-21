@@ -1,0 +1,20 @@
+{% extends "customers/base.html" %}
+{% load jalali %}
+{% block content %}
+<h3 class="mb-3">مشتری‌هایی که هنوز خرید نکرده‌اند</h3>
+<div class="table-responsive-wrap">
+<table class="table table-striped table-hover bg-white">
+    <tr><th>نام</th><th>تلفن</th><th>تاریخ ثبت‌نام</th><th>عملیات</th></tr>
+    {% for c in customers %}
+    <tr>
+        <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
+        <td>{{ c.phone }}</td>
+        <td>{{ c.created_at|to_jalali }}</td>
+        <td><a class="btn btn-sm btn-primary" href="{% url 'purchase_create' c.pk %}">ثبت خرید</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">همه‌ی مشتری‌ها حداقل یک خرید دارند.</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -205,3 +205,12 @@ class ViewTests(TestCase):
             "phone": "09128000005", "amount": "-5",
         })
         self.assertEqual(r.status_code, 400)
+
+    def test_no_purchase_report(self):
+        Customer.objects.create(name="بدون خرید", phone="09129000001")
+        buyer = Customer.objects.create(name="خریدار", phone="09129000002")
+        Purchase.objects.create(customer=buyer, amount=100000, purchase_date=date.today())
+        r = self.client.get(reverse("no_purchase_customers"))
+        self.assertEqual(r.status_code, 200)
+        names = [c.name for c in r.context["customers"]]
+        self.assertEqual(names, ["بدون خرید"])

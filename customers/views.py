@@ -371,3 +371,14 @@ def api_quick_purchase(request):
         "points": customer.points(),
         "level": customer.level(),
     })
+
+@login_required
+def no_purchase_customers(request):
+    customers = (
+        Customer.objects
+        .filter(purchases__isnull=True)
+        .order_by("-created_at")
+    )
+    return render(request, "customers/no_purchase_customers.html", {
+        "customers": customers,
+    })
