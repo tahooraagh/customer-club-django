@@ -1,6 +1,6 @@
 from datetime import date
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -64,7 +64,9 @@ class CustomerLogicTests(TestCase):
 
 class ViewTests(TestCase):
     def setUp(self):
-        User.objects.create_user(username="admin", password="pass12345")
+        user = User.objects.create_user(username="admin", password="pass12345")
+        group,_ = Group.objects.get_or_create(name="manager")
+        user.groups.add(group)
         self.client.login(username="admin", password="pass12345")
 
     def test_list_page_loads(self):
@@ -145,7 +147,7 @@ class ViewTests(TestCase):
         names = [c.name for c in response.context["page_obj"]]
         self.assertEqual(names, ["طلایی"])
 
-    def tast_list_pagination(self):
+    def test_list_pagination(self):
         for i in range(12):
             Customer.objects.create(name=f"مشتری{i}", phone=f"0913000{i:04d}")
         response = self.client.get(reverse("customer_list"))
@@ -166,7 +168,7 @@ class ViewTests(TestCase):
         self.assertEqual(c.notes.count(), 0)
 
     def test_note_empty_rejected(self):
-        c = Customer.objects.create(name="", phone="09123456787")
+        c = Customer.objects.create(name="الف", phone="09123456787")
         self.client.post(reverse("note_create", args=[c.pk]), {"text": "    "})
         self.assertEqual(c.notes.count(), 0)
 
@@ -214,3 +216,33 @@ class ViewTests(TestCase):
         self.assertEqual(r.status_code, 200)
         names = [c.name for c in r.context["customers"]]
         self.assertEqual(names, ["بدون خرید"])
+
+
+class RoleTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(username="seller", password="pass12345")
+        self.seller.groups.add(Group.objects.create(name="seller"))
+        self.manager = User.objects.create_user(username="mgr", password="pass12345")
+        self.manager.groups.add(Group.objects.create(name="manager"))
+        self.customer = Customer.objects.create(name="الف", phone="09129100001")
+
+    def test_seller_cannot_delete_customer(self):
+        self.client.login(username="seller", password="pass12345")
+        r = self.client.post(reverse("customer_delete", args=[self.customer.pk]))
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(Customer.objects.count(), 1)
+
+    def test_seller_cannot_open_dashboard(self):
+        self.client.login(username="seller", password="pass12345")
+        r = self.client.get(reverse("dashboard"))
+        self.assertEqual(r.status_code, 403)
+
+    def test_seller_can_open_customer_list(self):
+        self.client.login(username="seller", password="pass12345")
+        r = self.client.get(reverse("customer_list"))
+        self.assertEqual(r.status_code, 200)
+
+    def test_manager_can_delete_customer(self):
+        self.client.login(username="mgr", password="pass12345")
+        self.client.post(reverse("customer_delete", args=[self.customer.pk]))
+        self.assertEqual(Customer.objects.count(), 0)

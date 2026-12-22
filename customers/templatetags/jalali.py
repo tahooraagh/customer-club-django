@@ -22,3 +22,8 @@ def level_class(value):
         "طلایی": "level-gold",
 
     }.get(value, "")
+
+@register.simple_tag(takes_context=True)
+def is_manager(context):
+    user = context["request"].user
+    return user.is_superuser or user.groups.filter(name="manager").exists()

@@ -12,7 +12,19 @@ from django.db.models import Q, Sum, Max
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import JsonResponse
+from functools import wraps
+from django.core.exceptions import PermissionDenied
 
+def manager_required(view):
+    """فقط سوپریوزر یا کاربر گروه manager."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        user = request.user
+        if user.is_superuser or user.groups.filter(name="manager").exists():
+            return view(request, *args, **kwargs)
+        raise PermissionDenied
+    return wrapper
 @login_required
 def customer_list(request):
     query = request.GET.get("q", "")
@@ -89,7 +101,7 @@ def purchase_create(request, pk):
         "customer": customer,
     })
 
-@login_required
+@manager_required
 def customer_update(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     form = CustomerForm(request.POST or None, instance=customer)
@@ -101,7 +113,7 @@ def customer_update(request, pk):
         "title":"ویرایش مشتری",
     })
 
-@login_required
+@manager_required
 def customer_delete(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if request.method == "POST":
@@ -111,7 +123,7 @@ def customer_delete(request, pk):
         "customer": customer
     })
 
-@login_required
+@manager_required
 def export_customers_csv(request):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="customers.csv"'
@@ -123,7 +135,7 @@ def export_customers_csv(request):
         writer.writerow([c.name, c.phone, c.total_spent(), c.points(), c.level()])
     return response
 
-@login_required
+@manager_required
 def top_customers(request):
     customers = (
         Customer.objects
@@ -155,7 +167,7 @@ JALALI_MONTHS = [
 ]
 
 
-@login_required
+@manager_required
 def dashboard(request):
     today = date.today()
     j_today = jdatetime.date.fromgregorian(date=today)
@@ -202,7 +214,7 @@ def dashboard(request):
         "level_values": list(levels.values()),
     })
 
-@login_required
+@manager_required
 def redeem_points(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if request.method == "POST":
@@ -255,7 +267,7 @@ def birthdays(request):
         "is_current_month": month == j_today.month,
     })
 
-@login_required
+@manager_required
 def purchase_update(request, pk):
     purchase = get_object_or_404(Purchase, pk=pk)
     form = PurchaseForm(request.POST or None, instance=purchase)
@@ -270,7 +282,7 @@ def purchase_update(request, pk):
     })
 
 
-@login_required
+@manager_required
 def purchase_delete(request, pk):
     purchase = get_object_or_404(Purchase, pk=pk)
     customer = purchase.customer

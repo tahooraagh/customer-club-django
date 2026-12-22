@@ -1,4 +1,4 @@
-{% load static %}
+{% load static jalali %}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -13,15 +13,16 @@
     <div class="container">
         <a class="navbar-brand" href="{% url 'customer_list' %}">باشگاه مشتریان</a>
         {% if user.is_authenticated %}
+        {% is_manager as manager %}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="منو">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">داشبورد</a></li>
+                {% if manager %}<li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">داشبورد</a></li>{% endif %}
                 <li class="nav-item"><a class="nav-link fw-bold" href="{% url 'quick_purchase' %}">خرید سریع</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'customer_list' %}">مشتری‌ها</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'top_customers' %}">برترین‌ها</a></li>
+                {% if manager %}<li class="nav-item"><a class="nav-link" href="{% url 'top_customers' %}">برترین‌ها</a></li>{% endif %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'inactive_customers' %}">غیرفعال‌ها</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'no_purchase_customers' %}">بدون خرید</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'birthdays' %}">تولدها</a></li>
