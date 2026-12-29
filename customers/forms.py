@@ -41,6 +41,8 @@ class CustomerForm(forms.ModelForm):
 
 class PurchaseForm(forms.ModelForm):
     purchase_date = JalaliDateField(label="تاریخ خرید")
+    amount = forms.IntegerField(label="مبلغ (تومان)", min_value=1)
+
     class Meta:
         model = Purchase
         fields = ["amount", "purchase_date", "description"]

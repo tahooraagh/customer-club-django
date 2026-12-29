@@ -42,10 +42,12 @@
         <div>{{ n.text }}</div>
         <small class="text-muted">{{ n.created_at|to_jalali }}</small>
       </div>
+      {% if manager %}
       <form method="post" action="{% url 'note_delete' n.pk %}">
         {% csrf_token %}
         <button class="btn btn-sm btn-outline-danger" data-confirm="این یادداشت حذف بشه؟">حذف</button>
       </form>
+      {% endif %}
     </div>
     {% empty %}
     <p class="text-muted mb-0">هنوز یادداشتی ثبت نشده.</p>

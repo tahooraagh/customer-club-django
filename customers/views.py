@@ -1,19 +1,27 @@
 import csv
-import jdatetime
-from django.db.models import Count
-from django.http import HttpResponse
-from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q
-from .models import Customer, Purchase, Redemption, Note,  POINTS_PER_REDEEM, DISCOUNT_PER_REDEEM
-from .forms import CustomerForm, PurchaseForm 
-from django.contrib.auth.decorators import login_required
 from datetime import date, timedelta
-from django.db.models import Q, Sum, Max
-from django.contrib import messages
-from django.core.paginator import Paginator
-from django.http import JsonResponse
 from functools import wraps
+
+import jdatetime
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Max, Q, Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .forms import CustomerForm, PurchaseForm
+from .models import (
+    Customer,
+    Note,
+    Purchase,
+    Redemption,
+    POINTS_PER_REDEEM,
+    DISCOUNT_PER_REDEEM,
+)
 
 def manager_required(view):
     """فقط سوپریوزر یا کاربر گروه manager."""
@@ -127,7 +135,7 @@ def customer_delete(request, pk):
 def export_customers_csv(request):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="customers.csv"'
-    response.write("/ufeff")
+    response.write("\ufeff")
 
     writer = csv.writer(response)
     writer.writerow(["نام", "تلفن", "مجموع خرید", "امتیاز", "سطح"])
@@ -215,30 +223,33 @@ def dashboard(request):
     })
 
 @manager_required
+@require_POST
 def redeem_points(request, pk):
-    customer = get_object_or_404(Customer, pk=pk)
-    if request.method == "POST":
-        try:
-            count = int(request.POST.get("count", 0))
-        except ValueError:
-            count = 0
+    try:
+        count = int(request.POST.get("count", 0))
+    except (TypeError, ValueError):
+        count = 0
+
+    if count <= 0:
+        messages.error(request, "تعداد نامعتبره.")
+        return redirect("customer_detail", pk=pk)
+
+    with transaction.atomic():
+        customer = get_object_or_404(Customer.objects.select_for_update(), pk=pk)
         needed = count * POINTS_PER_REDEEM
-        if count <= 0:
-            messages.error(request, "تعداد نامعتبره.")
-        elif needed > customer.points():
+        if needed > customer.points():
             messages.error(request, "امتیاز کافی نیست.")
-        else :
+        else:
             Redemption.objects.create(
                 customer=customer,
                 points_used=needed,
-                discount_amount= count * DISCOUNT_PER_REDEEM,
+                discount_amount=count * DISCOUNT_PER_REDEEM,
             )
-
             messages.success(
                 request,
-                f"{count * DISCOUNT_PER_REDEEM} تومان تخفیف ثبت شد."
+                f"{count * DISCOUNT_PER_REDEEM:,} تومان تخفیف ثبت شد."
             )
-        return redirect("customer_detail", pk=customer.pk)
+    return redirect("customer_detail", pk=pk)
 
 @login_required
 def birthdays(request):
@@ -287,14 +298,17 @@ def purchase_delete(request, pk):
     purchase = get_object_or_404(Purchase, pk=pk)
     customer = purchase.customer
     if request.method == "POST":
-        new_earned = (customer.total_spent() - purchase.amount) // 10000
-        if new_earned - customer.spent_points() < 0:
-            messages.error(
-                request,
-                "این خرید حذف نمی‌شه چون امتیازش قبلاً خرج تخفیف شده.",
-            )
-            return redirect("customer_detail", pk=customer.pk)
-        purchase.delete()
+        with transaction.atomic():
+            locked_customer = Customer.objects.select_for_update().get(pk=customer.pk)
+            locked_purchase = Purchase.objects.select_for_update().get(pk=purchase.pk)
+            new_earned = (locked_customer.total_spent() - locked_purchase.amount) // 10000
+            if new_earned - locked_customer.spent_points() < 0:
+                messages.error(
+                    request,
+                    "این خرید حذف نمی‌شه چون امتیازش قبلاً خرج تخفیف شده.",
+                )
+                return redirect("customer_detail", pk=customer.pk)
+            locked_purchase.delete()
         messages.success(request, "خرید حذف شد.")
         return redirect("customer_detail", pk=customer.pk)
     return render(request, "customers/purchase_confirm_delete.html", {
@@ -314,13 +328,13 @@ def note_create(request, pk):
             messages.error(request, "متن یادداشت خالیه.")
     return redirect("customer_detail", pk=customer.pk)
 
-@login_required
+@manager_required
+@require_POST
 def note_delete(request, pk):
     note = get_object_or_404(Note, pk=pk)
     customer_pk = note.customer.pk
-    if request.method == "POST":
-        note.delete()
-        messages.success(request, "یادداشت حذف شد.")
+    note.delete()
+    messages.success(request, "یادداشت حذف شد.")
     return redirect("customer_detail", pk=customer_pk)
 
 @login_required

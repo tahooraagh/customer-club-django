@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Sum
 
@@ -41,7 +42,7 @@ class Purchase(models.Model):
         related_name="purchases",
         verbose_name="مشتری",
     )
-    amount = models.PositiveIntegerField("مبلغ (تومان)")
+    amount = models.PositiveIntegerField("مبلغ (تومان)", validators=[MinValueValidator(1)])
     purchase_date = models.DateField("تاریخ خرید")
     description = models.CharField("توضیحات", max_length=200, blank=True)
 
