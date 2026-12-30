@@ -1,6 +1,7 @@
 import jdatetime 
 from django import forms
-from .models import Customer, Purchase
+from .models import Customer, Purchase, Tag
+
 
 class JalaliDateField(forms.DateField):
     """ورودی شمسی میگیره و میلادی برمیگردونه."""
@@ -42,7 +43,18 @@ class CustomerForm(forms.ModelForm):
 class PurchaseForm(forms.ModelForm):
     purchase_date = JalaliDateField(label="تاریخ خرید")
     amount = forms.IntegerField(label="مبلغ (تومان)", min_value=1)
+    tags = forms.ModelMultipleChoiceField(
+        label = "برچسب‌ها",
+        queryset = Tag.objects.none(),
+        required = False,
+        widget = forms.CheckboxSelectMultiple,
+    )
 
     class Meta:
         model = Purchase
-        fields = ["amount", "purchase_date", "description"]
+        fields = ["amount", "purchase_date", "description", "tags"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tags"].queryset = Tag.objects.order_by("name")
+

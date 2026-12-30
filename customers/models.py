@@ -2,11 +2,24 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Sum
 
+class Tag(models.Model):
+    name = models.CharField("نام برچسب", max_length=50, unique=True)
+
+    class Meta:
+        verbose_name = "برچسب"
+        verbose_name_plural = "برچسب‌ها"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
 
 class Customer(models.Model):
     name = models.CharField("نام", max_length=100)
     phone = models.CharField("شماره تماس", max_length=15, unique=True)
     birth_date = models.DateField("تاریخ تولد", null=True, blank=True)
+    tags = models.ManyToManyField(
+        Tag, blank=True, related_name="customers", verbose_name="برچسب‌ها"
+    )
     created_at = models.DateField("تاریخ ثبت‌نام", auto_now_add=True)
 
     def __str__(self):

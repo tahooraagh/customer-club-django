@@ -14,6 +14,14 @@
         </select>
     </div>
     <div class="col-auto">
+        <select name="tag" class="form-select">
+            <option value="">همه‌ی برچسب‌ها</option>
+            {% for t in tags %}
+            <option value="{{ t.id }}" {% if tag == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
         <select name="sort" class="form-select">
             <option value="name" {% if sort == "name" %}selected{% endif %}>مرتب‌سازی: نام</option>
             <option value="points" {% if sort == "points" %}selected{% endif %}>مرتب‌سازی: امتیاز</option>
@@ -28,17 +36,24 @@
 </form>
 
 <div class="table-responsive-wrap"><table id="customers-table" class="table table-striped table-hover bg-white">
-    <tr><th>نام</th><th>تلفن</th><th>مجموع خرید</th><th>امتیاز</th><th>سطح</th></tr>
+    <tr><th>نام</th><th>تلفن</th><th>برچسب‌ها</th><th>مجموع خرید</th><th>امتیاز</th><th>سطح</th></tr>
     {% for c in page_obj %}
     <tr>
         <td><a href="{% url 'customer_detail' c.pk %}">{{ c.name }}</a></td>
         <td>{{ c.phone }}</td>
+        <td>
+            {% for t in c.tags.all %}
+                <span class="badge text-bg-info">{{ t.name }}</span>
+            {% empty %}
+                <span class="text-muted">-</span>
+            {% endfor %}
+        </td>
         <td class="money">{{ c.total_spent }}</td>
         <td>{{ c.points }}</td>
         <td><span class="level-badge {{ c.level|level_class }}">{{ c.level }}</span></td>
     </tr>
     {% empty %}
-    <tr><td colspan="5">مشتری‌ای پیدا نشد.</td></tr>
+    <tr><td colspan="6">مشتری‌ای پیدا نشد.</td></tr>
     {% endfor %}
 </table></div>
 

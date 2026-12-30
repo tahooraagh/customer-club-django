@@ -4,6 +4,13 @@
 {% block content %}
 <h2>{{ customer.name }}</h2>
 <p>تلفن: {{ customer.phone }}</p>
+<p>برچسب‌ها:
+    {% for t in customer.tags.all %}
+        <span class="badge text-bg-info">{{ t.name }}</span>
+    {% empty %}
+        <span class="text-muted">بدون برچسب</span>
+    {% endfor %}
+</p>
 <p>تاریخ تولد: {{ customer.birth_date|to_jalali }}</p>
 <p>مجموع خرید: <span class="money">{{ customer.total_spent }}</span> تومان</p>
 <p>موجودی امتیاز: {{ customer.points }} | سطح: <span class="level-badge {{ customer.level|level_class }}">{{ customer.level }}</span></p>

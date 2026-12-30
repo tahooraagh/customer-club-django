@@ -19,6 +19,7 @@ from .models import (
     Note,
     Purchase,
     Redemption,
+    Tag,
     POINTS_PER_REDEEM,
     DISCOUNT_PER_REDEEM,
 )
@@ -38,6 +39,7 @@ def customer_list(request):
     query = request.GET.get("q", "")
     level = request.GET.get("level", "")
     sort = request.GET.get("sort", "name")
+    tag = request.GET.get("tag", "")
 
     customers = Customer.objects.all()
     if query:
@@ -45,7 +47,10 @@ def customer_list(request):
             Q(name__icontains=query) | Q(phone__icontains=query)
         )
 
-    customers = list(customers)
+    if tag:
+        customers = customers.filter(tags__id=tag)
+
+    customers = list(customers.prefetch_related("tags"))
 
     if level in ("برنزی", "نقره‌ای", "طلایی"):
         customers = [c for c in customers if c.level() == level]
@@ -70,6 +75,8 @@ def customer_list(request):
         "query": query,
         "level": level,
         "sort": sort,
+        "tag": tag,
+        "tags": Tag.objects.order_by("name"),
         "params": params.urlencode(),
     })
 
